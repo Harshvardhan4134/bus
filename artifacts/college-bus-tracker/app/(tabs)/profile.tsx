@@ -39,10 +39,6 @@ export default function ProfileScreen() {
     ]);
   };
 
-  const handleChangeBus = () => {
-    router.push("/setup-bus");
-  };
-
   return (
     <ScrollView
       style={styles.root}
@@ -52,107 +48,74 @@ export default function ProfileScreen() {
       ]}
       showsVerticalScrollIndicator={false}
     >
+      {/* Profile card */}
       <View style={styles.profileCard}>
-        <View
-          style={[
-            styles.avatar,
-            { backgroundColor: isDriver ? Colors.warning : Colors.primary },
-          ]}
-        >
+        <View style={[styles.avatar, { backgroundColor: Colors.primary }]}>
           <Text style={styles.avatarText}>
             {user?.name?.charAt(0)?.toUpperCase() ?? "?"}
           </Text>
         </View>
-        <Text style={styles.name}>{user?.name ?? "Unknown"}</Text>
+        <Text style={styles.name}>{user?.name ?? "Campus Rider"}</Text>
         <Text style={styles.email}>{user?.email ?? user?.phone ?? "—"}</Text>
-        <View
-          style={[
-            styles.roleBadge,
-            { backgroundColor: isDriver ? Colors.warning + "20" : Colors.primary + "20" },
-          ]}
-        >
+        <View style={styles.roleBadge}>
           <MaterialCommunityIcons
-            name={isDriver ? "truck" : "school"}
-            size={14}
-            color={isDriver ? Colors.warning : Colors.primary}
+            name={isDriver ? "steering" : "school"}
+            size={13}
+            color={Colors.dark}
           />
-          <Text
-            style={[
-              styles.roleText,
-              { color: isDriver ? Colors.warning : Colors.primary },
-            ]}
-          >
+          <Text style={styles.roleText}>
             {isDriver ? "Bus Driver" : "Student"}
           </Text>
         </View>
       </View>
 
+      {/* Bus */}
       <View style={styles.section}>
-        <Text style={styles.sectionLabel}>Bus Information</Text>
-        <TouchableOpacity style={styles.row} onPress={handleChangeBus} activeOpacity={0.7}>
+        <Text style={styles.sectionLabel}>Bus</Text>
+        <TouchableOpacity style={styles.row} onPress={() => router.push("/setup-bus")} activeOpacity={0.7}>
           <View style={styles.rowLeft}>
-            <View style={[styles.rowIcon, { backgroundColor: Colors.busGreen + "20" }]}>
-              <MaterialCommunityIcons name="bus" size={18} color={Colors.busGreen} />
+            <View style={[styles.rowIcon, { backgroundColor: Colors.primaryLight }]}>
+              <MaterialCommunityIcons name="bus" size={18} color={Colors.primaryDark} />
             </View>
             <View>
-              <Text style={styles.rowTitle}>My Bus</Text>
+              <Text style={styles.rowTitle}>My Bus Number</Text>
               <Text style={styles.rowSub}>{user?.busNumber ?? "Not set"}</Text>
             </View>
           </View>
-          <View style={styles.rowRight}>
-            <Feather name="edit-2" size={16} color={Colors.textSecondary} />
-          </View>
+          <Feather name="edit-2" size={15} color={Colors.textSecondary} />
         </TouchableOpacity>
       </View>
 
+      {/* Account */}
       <View style={styles.section}>
         <Text style={styles.sectionLabel}>Account</Text>
-        <View style={styles.row}>
-          <View style={styles.rowLeft}>
-            <View style={[styles.rowIcon, { backgroundColor: Colors.primary + "20" }]}>
-              <Feather name="mail" size={18} color={Colors.primary} />
-            </View>
-            <View>
-              <Text style={styles.rowTitle}>Email</Text>
-              <Text style={styles.rowSub}>{user?.email ?? "Not set"}</Text>
-            </View>
-          </View>
-        </View>
-        <View style={[styles.row, { borderBottomWidth: 0 }]}>
-          <View style={styles.rowLeft}>
-            <View style={[styles.rowIcon, { backgroundColor: Colors.primary + "20" }]}>
-              <Feather name="phone" size={18} color={Colors.primary} />
-            </View>
-            <View>
-              <Text style={styles.rowTitle}>Mobile</Text>
-              <Text style={styles.rowSub}>{user?.phone ?? "Not set"}</Text>
-            </View>
-          </View>
-        </View>
+        <InfoRow icon="mail" label="Email" value={user?.email ?? "Not set"} />
+        <InfoRow icon="phone" label="Mobile" value={user?.phone ?? "Not set"} last />
       </View>
 
+      {/* Driver features */}
       {isDriver && (
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Driver Features</Text>
+          <Text style={styles.sectionLabel}>Driver</Text>
           <View style={styles.row}>
             <View style={styles.rowLeft}>
-              <View style={[styles.rowIcon, { backgroundColor: Colors.success + "20" }]}>
-                <MaterialCommunityIcons name="map-marker-radius" size={18} color={Colors.success} />
+              <View style={[styles.rowIcon, { backgroundColor: "#E8F5E9" }]}>
+                <MaterialCommunityIcons name="map-marker-radius" size={18} color={Colors.busGreen} />
               </View>
               <View>
                 <Text style={styles.rowTitle}>Live Location Sharing</Text>
                 <Text style={styles.rowSub}>Shared with college admin</Text>
               </View>
             </View>
-            <View style={[styles.activePill, { backgroundColor: Colors.success + "20" }]}>
-              <Text style={[styles.activePillText, { color: Colors.success }]}>ON</Text>
+            <View style={styles.onPill}>
+              <Text style={styles.onPillText}>ON</Text>
             </View>
           </View>
         </View>
       )}
 
       <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.85}>
-        <Feather name="log-out" size={18} color={Colors.danger} />
+        <Feather name="log-out" size={16} color={Colors.danger} />
         <Text style={styles.logoutText}>Log Out</Text>
       </TouchableOpacity>
 
@@ -161,26 +124,33 @@ export default function ProfileScreen() {
   );
 }
 
+function InfoRow({ icon, label, value, last }: { icon: string; label: string; value: string; last?: boolean }) {
+  return (
+    <View style={[styles.row, last && { borderBottomWidth: 0 }]}>
+      <View style={styles.rowLeft}>
+        <View style={[styles.rowIcon, { backgroundColor: Colors.primaryLight }]}>
+          <Feather name={icon as any} size={16} color={Colors.primaryDark} />
+        </View>
+        <View>
+          <Text style={styles.rowTitle}>{label}</Text>
+          <Text style={styles.rowSub}>{value}</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  scroll: {
-    paddingHorizontal: 16,
-    gap: 16,
-  },
+  root: { flex: 1, backgroundColor: Colors.surfaceAlt },
+  scroll: { paddingHorizontal: 16, gap: 16 },
   profileCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: 24,
+    backgroundColor: Colors.background,
+    borderRadius: 20,
     padding: 24,
     alignItems: "center",
-    gap: 8,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 20,
-    elevation: 6,
+    gap: 6,
+    borderWidth: 1,
+    borderColor: Colors.border,
   },
   avatar: {
     width: 80,
@@ -190,48 +160,32 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 4,
   },
-  avatarText: {
-    fontSize: 32,
-    fontFamily: "Inter_700Bold",
-    color: "#fff",
-  },
-  name: {
-    fontSize: 20,
-    fontFamily: "Inter_700Bold",
-    color: Colors.textPrimary,
-    textTransform: "capitalize",
-  },
-  email: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    color: Colors.textSecondary,
-  },
+  avatarText: { fontSize: 34, fontWeight: "700", color: Colors.dark },
+  name: { fontSize: 20, fontWeight: "700", color: Colors.dark },
+  email: { fontSize: 13, color: Colors.textSecondary },
   roleBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
+    backgroundColor: Colors.primaryLight,
     borderRadius: 20,
     paddingHorizontal: 12,
     paddingVertical: 5,
     marginTop: 4,
+    borderWidth: 1,
+    borderColor: Colors.primary,
   },
-  roleText: {
-    fontSize: 12,
-    fontFamily: "Inter_600SemiBold",
-  },
+  roleText: { fontSize: 12, fontWeight: "600", color: Colors.dark },
   section: {
-    backgroundColor: Colors.surface,
-    borderRadius: 18,
+    backgroundColor: Colors.background,
+    borderRadius: 16,
     overflow: "hidden",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 3,
+    borderWidth: 1,
+    borderColor: Colors.border,
   },
   sectionLabel: {
     fontSize: 11,
-    fontFamily: "Inter_600SemiBold",
+    fontWeight: "600",
     color: Colors.textSecondary,
     letterSpacing: 0.8,
     textTransform: "uppercase",
@@ -248,64 +202,23 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.border,
   },
-  rowLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    flex: 1,
-  },
-  rowIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  rowTitle: {
-    fontSize: 14,
-    fontFamily: "Inter_500Medium",
-    color: Colors.textPrimary,
-  },
-  rowSub: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-    color: Colors.textSecondary,
-    marginTop: 1,
-  },
-  rowRight: {
-    padding: 4,
-  },
-  activePill: {
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  activePillText: {
-    fontSize: 11,
-    fontFamily: "Inter_700Bold",
-  },
+  rowLeft: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1 },
+  rowIcon: { width: 38, height: 38, borderRadius: 12, justifyContent: "center", alignItems: "center" },
+  rowTitle: { fontSize: 14, fontWeight: "500", color: Colors.dark },
+  rowSub: { fontSize: 12, color: Colors.textSecondary, marginTop: 1 },
+  onPill: { backgroundColor: "#E8F5E9", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  onPillText: { fontSize: 11, fontWeight: "700", color: Colors.busGreen },
   logoutBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: Colors.danger + "12",
+    backgroundColor: Colors.background,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1.5,
-    borderColor: Colors.danger + "30",
+    borderColor: Colors.danger + "40",
   },
-  logoutText: {
-    fontSize: 15,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.danger,
-  },
-  version: {
-    textAlign: "center",
-    fontSize: 11,
-    fontFamily: "Inter_400Regular",
-    color: Colors.textSecondary,
-    opacity: 0.6,
-    marginTop: 4,
-  },
+  logoutText: { fontSize: 15, fontWeight: "600", color: Colors.danger },
+  version: { textAlign: "center", fontSize: 11, color: Colors.textSecondary, opacity: 0.5 },
 });

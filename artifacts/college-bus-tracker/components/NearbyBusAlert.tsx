@@ -2,92 +2,73 @@ import Colors from "@/constants/colors";
 import { useBus } from "@/context/BusContext";
 import { useAuth } from "@/context/AuthContext";
 import React, { useEffect, useRef } from "react";
-import {
-  Animated,
-  Platform,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { MaterialCommunityIcons, Feather } from "@expo/vector-icons";
+import { Animated, StyleSheet, Text, View } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 export default function NearbyBusAlert() {
   const { user } = useAuth();
   const { nearbyDistance, myBus, allBuses } = useBus();
+  const slideAnim = useRef(new Animated.Value(80)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(-80)).current;
 
   const isNearby = nearbyDistance !== null && nearbyDistance <= 5;
-  const isMissed = nearbyDistance !== null && nearbyDistance > 5 && user?.role === "student";
 
-  const nearestOtherBus =
-    isMissed && myBus
-      ? allBuses
-          .filter((b) => b.busNumber !== user?.busNumber && b.isActive)
-          .sort((a, b) => {
-            if (!myBus) return 0;
-            const distA = Math.hypot(a.latitude - myBus.latitude, a.longitude - myBus.longitude);
-            const distB = Math.hypot(b.latitude - myBus.latitude, b.longitude - myBus.longitude);
-            return distA - distB;
-          })[0]
-      : null;
+  const nearestOther = !isNearby && !!myBus
+    ? allBuses.filter((b) => b.busNumber !== user?.busNumber && b.isActive).sort((a, b) => {
+        if (!myBus) return 0;
+        return Math.hypot(a.latitude - myBus.latitude, a.longitude - myBus.longitude)
+          - Math.hypot(b.latitude - myBus.latitude, b.longitude - myBus.longitude);
+      })[0]
+    : null;
 
   useEffect(() => {
     if (isNearby) {
       Animated.parallel([
-        Animated.spring(slideAnim, { toValue: 0, useNativeDriver: true, tension: 80 }),
+        Animated.spring(slideAnim, { toValue: 0, useNativeDriver: true, tension: 80, friction: 9 }),
         Animated.timing(fadeAnim, { toValue: 1, duration: 300, useNativeDriver: true }),
       ]).start();
     } else {
       Animated.parallel([
-        Animated.timing(slideAnim, { toValue: -80, duration: 250, useNativeDriver: true }),
-        Animated.timing(fadeAnim, { toValue: 0, duration: 250, useNativeDriver: true }),
+        Animated.timing(slideAnim, { toValue: 80, duration: 250, useNativeDriver: true }),
+        Animated.timing(fadeAnim, { toValue: 0, duration: 200, useNativeDriver: true }),
       ]).start();
     }
   }, [isNearby]);
 
-  if (!isNearby && !nearestOtherBus) return null;
+  if (!isNearby && !nearestOther) return null;
 
   if (isNearby) {
     return (
       <Animated.View
         style={[
-          styles.alertBanner,
+          styles.banner,
           styles.nearbyBanner,
           { opacity: fadeAnim, transform: [{ translateY: slideAnim }] },
         ]}
       >
-        <View style={styles.alertIcon}>
-          <MaterialCommunityIcons name="bus-alert" size={22} color="#fff" />
+        <View style={styles.alertDot}>
+          <MaterialCommunityIcons name="bus-alert" size={20} color={Colors.dark} />
         </View>
-        <View style={styles.alertText}>
-          <Text style={styles.alertTitle}>Bus is Nearby!</Text>
-          <Text style={styles.alertSub}>
-            {user?.busNumber} is {nearbyDistance?.toFixed(1)} km away — get ready!
-          </Text>
+        <View style={styles.textWrap}>
+          <Text style={styles.bannerTitle}>Bus is nearby!</Text>
+          <Text style={styles.bannerSub}>{user?.busNumber} is {nearbyDistance?.toFixed(1)} km away</Text>
         </View>
-        <View style={styles.distancePill}>
-          <Text style={styles.distanceText}>{nearbyDistance?.toFixed(1)}km</Text>
+        <View style={styles.kmBadge}>
+          <Text style={styles.kmText}>{nearbyDistance?.toFixed(1)} km</Text>
         </View>
       </Animated.View>
     );
   }
 
-  if (nearestOtherBus) {
+  if (nearestOther) {
     return (
-      <View style={[styles.alertBanner, styles.missedBanner]}>
-        <View style={[styles.alertIcon, { backgroundColor: Colors.busYellow }]}>
-          <MaterialCommunityIcons name="bus-stop" size={22} color="#fff" />
+      <View style={[styles.banner, styles.missedBanner]}>
+        <View style={[styles.alertDot, { backgroundColor: Colors.surfaceAlt, borderWidth: 1, borderColor: Colors.border }]}>
+          <MaterialCommunityIcons name="bus-stop" size={18} color={Colors.textSecondary} />
         </View>
-        <View style={styles.alertText}>
-          <Text style={[styles.alertTitle, { color: Colors.textPrimary }]}>Missed your bus?</Text>
-          <Text style={[styles.alertSub, { color: Colors.textSecondary }]}>
-            Nearest bus: {nearestOtherBus.busNumber}
-          </Text>
-        </View>
-        <View style={[styles.distancePill, { backgroundColor: Colors.busYellow + "25" }]}>
-          <Text style={[styles.distanceText, { color: Colors.busYellow }]}>NEAR</Text>
+        <View style={styles.textWrap}>
+          <Text style={[styles.bannerTitle, { color: Colors.dark }]}>Missed your bus?</Text>
+          <Text style={styles.bannerSub}>Nearest: {nearestOther.busNumber}</Text>
         </View>
       </View>
     );
@@ -97,7 +78,7 @@ export default function NearbyBusAlert() {
 }
 
 const styles = StyleSheet.create({
-  alertBanner: {
+  banner: {
     flexDirection: "row",
     alignItems: "center",
     borderRadius: 16,
@@ -105,52 +86,26 @@ const styles = StyleSheet.create({
     gap: 12,
     marginHorizontal: 16,
     marginBottom: 12,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 12,
-    elevation: 6,
   },
   nearbyBanner: {
-    backgroundColor: Colors.success,
-    shadowColor: Colors.success,
+    backgroundColor: Colors.primary,
   },
   missedBanner: {
-    backgroundColor: Colors.surface,
-    shadowColor: "#000",
+    backgroundColor: Colors.background,
     borderWidth: 1.5,
-    borderColor: Colors.busYellow + "50",
+    borderColor: Colors.border,
   },
-  alertIcon: {
+  alertDot: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.25)",
+    backgroundColor: "rgba(255,255,255,0.3)",
     justifyContent: "center",
     alignItems: "center",
   },
-  alertText: {
-    flex: 1,
-  },
-  alertTitle: {
-    fontSize: 14,
-    fontFamily: "Inter_700Bold",
-    color: "#fff",
-  },
-  alertSub: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.85)",
-    marginTop: 2,
-  },
-  distancePill: {
-    backgroundColor: "rgba(255,255,255,0.25)",
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  distanceText: {
-    fontSize: 12,
-    fontFamily: "Inter_700Bold",
-    color: "#fff",
-  },
+  textWrap: { flex: 1 },
+  bannerTitle: { fontSize: 14, fontWeight: "700", color: Colors.dark },
+  bannerSub: { fontSize: 12, color: Colors.dark, opacity: 0.7, marginTop: 2 },
+  kmBadge: { backgroundColor: "rgba(255,255,255,0.35)", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 },
+  kmText: { fontSize: 12, fontWeight: "700", color: Colors.dark },
 });

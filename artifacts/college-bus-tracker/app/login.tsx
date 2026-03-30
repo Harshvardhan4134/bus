@@ -39,10 +39,10 @@ export default function LoginScreen() {
 
   const shake = () => {
     Animated.sequence([
-      Animated.timing(shakeAnim, { toValue: 10, duration: 80, useNativeDriver: true }),
-      Animated.timing(shakeAnim, { toValue: -10, duration: 80, useNativeDriver: true }),
-      Animated.timing(shakeAnim, { toValue: 6, duration: 80, useNativeDriver: true }),
-      Animated.timing(shakeAnim, { toValue: 0, duration: 80, useNativeDriver: true }),
+      Animated.timing(shakeAnim, { toValue: 10, duration: 60, useNativeDriver: true }),
+      Animated.timing(shakeAnim, { toValue: -10, duration: 60, useNativeDriver: true }),
+      Animated.timing(shakeAnim, { toValue: 5, duration: 60, useNativeDriver: true }),
+      Animated.timing(shakeAnim, { toValue: 0, duration: 60, useNativeDriver: true }),
     ]).start();
   };
 
@@ -67,120 +67,110 @@ export default function LoginScreen() {
   };
 
   const isStudent = role === "student";
-  const inputPlaceholder = isStudent
-    ? "College email or 10-digit mobile"
-    : "Mobile number or email";
-
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   return (
-    <KeyboardAvoidingView
-      style={styles.root}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingTop: topPad + 20, paddingBottom: insets.bottom + 40 }]}
+        contentContainerStyle={[styles.scroll, { paddingTop: topPad + 32, paddingBottom: insets.bottom + 40 }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.logoArea}>
-          <View style={styles.iconWrap}>
-            <MaterialCommunityIcons name="bus-school" size={48} color="#fff" />
+        {/* Header */}
+        <View style={styles.topSection}>
+          <View style={styles.logoMark}>
+            <MaterialCommunityIcons name="bus-school" size={32} color={Colors.dark} />
           </View>
           <Text style={styles.appName}>Campus Ride</Text>
-          <Text style={styles.tagline}>Track your college bus in real-time</Text>
+          <Text style={styles.tagline}>Track your college bus live</Text>
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.welcomeText}>Welcome back</Text>
-          <Text style={styles.subText}>Sign in to continue</Text>
+        {/* Role toggle */}
+        <View style={styles.roleRow}>
+          <TouchableOpacity
+            style={[styles.roleTab, isStudent && styles.roleTabActive]}
+            onPress={() => handleRoleSwitch("student")}
+            activeOpacity={0.75}
+          >
+            <Feather name="book-open" size={15} color={isStudent ? Colors.dark : Colors.textSecondary} />
+            <Text style={[styles.roleTabText, isStudent && styles.roleTabTextActive]}>Student</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.roleTab, !isStudent && styles.roleTabActive]}
+            onPress={() => handleRoleSwitch("driver")}
+            activeOpacity={0.75}
+          >
+            <MaterialCommunityIcons name="steering" size={16} color={!isStudent ? Colors.dark : Colors.textSecondary} />
+            <Text style={[styles.roleTabText, !isStudent && styles.roleTabTextActive]}>Driver</Text>
+          </TouchableOpacity>
+        </View>
 
-          <View style={styles.roleSwitcher}>
-            <TouchableOpacity
-              style={[styles.roleBtn, isStudent && styles.roleBtnActive]}
-              onPress={() => handleRoleSwitch("student")}
-              activeOpacity={0.8}
-            >
-              <Feather name="book-open" size={16} color={isStudent ? "#fff" : Colors.textSecondary} />
-              <Text style={[styles.roleBtnText, isStudent && styles.roleBtnTextActive]}>Student</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.roleBtn, !isStudent && styles.roleBtnActive]}
-              onPress={() => handleRoleSwitch("driver")}
-              activeOpacity={0.8}
-            >
-              <Feather name="truck" size={16} color={!isStudent ? "#fff" : Colors.textSecondary} />
-              <Text style={[styles.roleBtnText, !isStudent && styles.roleBtnTextActive]}>Driver</Text>
-            </TouchableOpacity>
+        {/* Form */}
+        <Animated.View style={[styles.form, { transform: [{ translateX: shakeAnim }] }]}>
+          <View style={styles.fieldWrap}>
+            <Text style={styles.fieldLabel}>{isStudent ? "Email or Mobile" : "Mobile or Email"}</Text>
+            <View style={styles.inputBox}>
+              <TextInput
+                style={styles.input}
+                placeholder={isStudent ? "college@email.edu or 9876543210" : "9876543210 or email"}
+                placeholderTextColor={Colors.textSecondary}
+                value={emailOrPhone}
+                onChangeText={(t) => { setEmailOrPhone(t); setError(""); }}
+                keyboardType={!isStudent ? "phone-pad" : "email-address"}
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+            </View>
           </View>
 
-          <Animated.View style={{ transform: [{ translateX: shakeAnim }] }}>
-            <View style={styles.fieldGroup}>
-              <View style={styles.inputWrapper}>
-                <Feather name={isStudent ? "mail" : "phone"} size={18} color={Colors.primary} style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder={inputPlaceholder}
-                  placeholderTextColor={Colors.textSecondary}
-                  value={emailOrPhone}
-                  onChangeText={(t) => { setEmailOrPhone(t); setError(""); }}
-                  keyboardType={!isStudent ? "phone-pad" : "email-address"}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-              </View>
-              <View style={styles.inputWrapper}>
-                <Feather name="lock" size={18} color={Colors.primary} style={styles.inputIcon} />
-                <TextInput
-                  style={[styles.input, { flex: 1 }]}
-                  placeholder="Password"
-                  placeholderTextColor={Colors.textSecondary}
-                  value={password}
-                  onChangeText={(t) => { setPassword(t); setError(""); }}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                />
-                <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.eyeBtn}>
-                  <Feather name={showPassword ? "eye-off" : "eye"} size={18} color={Colors.textSecondary} />
-                </TouchableOpacity>
-              </View>
+          <View style={styles.fieldWrap}>
+            <Text style={styles.fieldLabel}>Password</Text>
+            <View style={styles.inputBox}>
+              <TextInput
+                style={[styles.input, { flex: 1 }]}
+                placeholder="Enter password"
+                placeholderTextColor={Colors.textSecondary}
+                value={password}
+                onChangeText={(t) => { setPassword(t); setError(""); }}
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+              />
+              <TouchableOpacity onPress={() => setShowPassword(!showPassword)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Feather name={showPassword ? "eye-off" : "eye"} size={18} color={Colors.textSecondary} />
+              </TouchableOpacity>
             </View>
+          </View>
 
-            {error ? (
-              <View style={styles.errorRow}>
-                <Feather name="alert-circle" size={14} color={Colors.danger} />
-                <Text style={styles.errorText}>{error}</Text>
-              </View>
-            ) : null}
-          </Animated.View>
+          {!!error && (
+            <View style={styles.errorBox}>
+              <Feather name="alert-circle" size={13} color={Colors.danger} />
+              <Text style={styles.errorText}>{error}</Text>
+            </View>
+          )}
 
           <TouchableOpacity
-            style={[styles.loginBtn, isLoading && styles.loginBtnDisabled]}
+            style={[styles.signInBtn, isLoading && { opacity: 0.75 }]}
             onPress={handleLogin}
             disabled={isLoading}
             activeOpacity={0.85}
           >
             {isLoading ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={Colors.dark} />
             ) : (
-              <>
-                <Text style={styles.loginBtnText}>Sign In</Text>
-                <Feather name="arrow-right" size={18} color="#fff" />
-              </>
+              <Text style={styles.signInText}>Sign In</Text>
             )}
           </TouchableOpacity>
 
           {isStudent && (
-            <View style={styles.hintBox}>
-              <Feather name="info" size={14} color={Colors.primary} />
+            <View style={styles.hint}>
               <Text style={styles.hintText}>
-                Use your college email (e.g. john@college.edu) or your 10-digit mobile number
+                Use your college email or 10-digit mobile number
               </Text>
             </View>
           )}
-        </View>
+        </Animated.View>
 
-        <Text style={styles.demoText}>Demo: use any email/mobile + any password</Text>
+        <Text style={styles.demoNote}>Demo: any email/phone + any password</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -193,175 +183,131 @@ const styles = StyleSheet.create({
   },
   scroll: {
     flexGrow: 1,
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
   },
-  logoArea: {
+  topSection: {
     alignItems: "center",
-    marginBottom: 32,
+    marginBottom: 36,
   },
-  iconWrap: {
-    width: 88,
-    height: 88,
-    borderRadius: 24,
+  logoMark: {
+    width: 72,
+    height: 72,
+    borderRadius: 20,
     backgroundColor: Colors.primary,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 14,
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.35,
-    shadowRadius: 16,
-    elevation: 10,
+    marginBottom: 16,
   },
   appName: {
-    fontSize: 28,
-    fontFamily: "Inter_700Bold",
-    color: Colors.textPrimary,
+    fontSize: 26,
+    fontWeight: "700",
+    color: Colors.dark,
     letterSpacing: -0.5,
   },
   tagline: {
     fontSize: 14,
-    fontFamily: "Inter_400Regular",
     color: Colors.textSecondary,
     marginTop: 4,
   },
-  card: {
-    backgroundColor: Colors.surface,
-    borderRadius: 24,
-    padding: 24,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 20,
-    elevation: 6,
-  },
-  welcomeText: {
-    fontSize: 22,
-    fontFamily: "Inter_700Bold",
-    color: Colors.textPrimary,
-    marginBottom: 4,
-  },
-  subText: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    color: Colors.textSecondary,
-    marginBottom: 20,
-  },
-  roleSwitcher: {
+  roleRow: {
     flexDirection: "row",
-    backgroundColor: Colors.background,
     borderRadius: 14,
-    padding: 4,
-    marginBottom: 20,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+    overflow: "hidden",
+    marginBottom: 28,
+    backgroundColor: Colors.surfaceAlt,
   },
-  roleBtn: {
+  roleTab: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: 10,
+    gap: 7,
+    paddingVertical: 12,
   },
-  roleBtnActive: {
+  roleTabActive: {
     backgroundColor: Colors.primary,
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
   },
-  roleBtnText: {
+  roleTabText: {
     fontSize: 14,
-    fontFamily: "Inter_600SemiBold",
+    fontWeight: "600",
     color: Colors.textSecondary,
   },
-  roleBtnTextActive: {
-    color: "#fff",
+  roleTabTextActive: {
+    color: Colors.dark,
   },
-  fieldGroup: {
-    gap: 12,
-    marginBottom: 12,
+  form: {
+    gap: 16,
   },
-  inputWrapper: {
+  fieldWrap: {
+    gap: 6,
+  },
+  fieldLabel: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: Colors.textSecondary,
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+  },
+  inputBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.background,
-    borderRadius: 14,
-    paddingHorizontal: 14,
+    backgroundColor: Colors.surfaceAlt,
+    borderRadius: 12,
     borderWidth: 1.5,
     borderColor: Colors.border,
+    paddingHorizontal: 14,
     height: 52,
-  },
-  inputIcon: {
-    marginRight: 10,
   },
   input: {
     flex: 1,
     fontSize: 15,
-    fontFamily: "Inter_400Regular",
-    color: Colors.textPrimary,
+    color: Colors.dark,
   },
-  eyeBtn: {
-    padding: 4,
-  },
-  errorRow: {
+  errorBox: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    marginBottom: 12,
+    backgroundColor: "#FFF2F2",
+    borderRadius: 10,
+    padding: 10,
   },
   errorText: {
     fontSize: 13,
-    fontFamily: "Inter_400Regular",
     color: Colors.danger,
     flex: 1,
   },
-  loginBtn: {
+  signInBtn: {
     backgroundColor: Colors.primary,
     borderRadius: 14,
-    height: 52,
-    flexDirection: "row",
+    height: 54,
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-    marginTop: 8,
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    elevation: 6,
+    marginTop: 4,
   },
-  loginBtnDisabled: {
-    opacity: 0.7,
-  },
-  loginBtnText: {
+  signInText: {
     fontSize: 16,
-    fontFamily: "Inter_600SemiBold",
-    color: "#fff",
+    fontWeight: "700",
+    color: Colors.dark,
+    letterSpacing: 0.2,
   },
-  hintBox: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 6,
-    backgroundColor: Colors.primary + "15",
+  hint: {
+    backgroundColor: Colors.primaryLight,
     borderRadius: 10,
     padding: 10,
-    marginTop: 14,
+    alignItems: "center",
   },
   hintText: {
     fontSize: 12,
-    fontFamily: "Inter_400Regular",
-    color: Colors.primary,
-    flex: 1,
-    lineHeight: 18,
+    color: Colors.primaryDark,
+    textAlign: "center",
   },
-  demoText: {
+  demoNote: {
     textAlign: "center",
     fontSize: 12,
-    fontFamily: "Inter_400Regular",
     color: Colors.textSecondary,
-    marginTop: 20,
-    opacity: 0.7,
+    marginTop: 28,
+    opacity: 0.6,
   },
 });

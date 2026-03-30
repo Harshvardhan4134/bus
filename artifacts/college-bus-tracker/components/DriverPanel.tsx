@@ -3,290 +3,124 @@ import { useBus } from "@/context/BusContext";
 import { useAuth } from "@/context/AuthContext";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef } from "react";
-import {
-  Animated,
-  Platform,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Animated, Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { MaterialCommunityIcons, Feather } from "@expo/vector-icons";
 
 export default function DriverPanel() {
   const { user } = useAuth();
   const { isTracking, startTracking, stopTracking, myLocation } = useBus();
   const pulseAnim = useRef(new Animated.Value(1)).current;
-  const glowAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (isTracking) {
       Animated.loop(
         Animated.sequence([
-          Animated.timing(pulseAnim, { toValue: 1.12, duration: 900, useNativeDriver: true }),
-          Animated.timing(pulseAnim, { toValue: 1, duration: 900, useNativeDriver: true }),
-        ])
-      ).start();
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(glowAnim, { toValue: 1, duration: 1200, useNativeDriver: false }),
-          Animated.timing(glowAnim, { toValue: 0, duration: 1200, useNativeDriver: false }),
+          Animated.timing(pulseAnim, { toValue: 1.08, duration: 800, useNativeDriver: true }),
+          Animated.timing(pulseAnim, { toValue: 1, duration: 800, useNativeDriver: true }),
         ])
       ).start();
     } else {
       pulseAnim.stopAnimation();
-      glowAnim.stopAnimation();
       pulseAnim.setValue(1);
-      glowAnim.setValue(0);
     }
   }, [isTracking]);
 
   const handleToggle = async () => {
     if (Platform.OS !== "web") await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    if (isTracking) {
-      stopTracking();
-    } else {
-      await startTracking();
-    }
+    if (isTracking) stopTracking();
+    else await startTracking();
   };
 
-  const glowColor = glowAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [Colors.success + "40", Colors.success + "90"],
-  });
-
   return (
-    <View style={styles.container}>
-      <View style={styles.statusBar}>
+    <View>
+      {/* Status row */}
+      <View style={styles.statusRow}>
         <View style={styles.statusLeft}>
-          <View style={[styles.statusDot, { backgroundColor: isTracking ? Colors.success : Colors.textSecondary }]} />
-          <Text style={styles.statusText}>{isTracking ? "Live — Sharing Location" : "Offline"}</Text>
+          <View style={[styles.dot, { backgroundColor: isTracking ? Colors.busGreen : Colors.borderMid }]} />
+          <Text style={styles.statusText}>{isTracking ? "Broadcasting Location" : "Offline"}</Text>
         </View>
-        <Text style={styles.busTag}>{user?.busNumber ?? "—"}</Text>
+        <View style={styles.busBadge}>
+          <Text style={styles.busBadgeText}>{user?.busNumber ?? "—"}</Text>
+        </View>
       </View>
 
-      <View style={styles.mainArea}>
-        <Animated.View
-          style={[
-            styles.glowRing,
-            isTracking && { backgroundColor: glowColor as any },
-          ]}
-        >
-          <Animated.View style={[styles.btnWrap, { transform: [{ scale: pulseAnim }] }]}>
-            <TouchableOpacity
-              style={[
-                styles.trackBtn,
-                { backgroundColor: isTracking ? Colors.danger : Colors.success },
-              ]}
-              onPress={handleToggle}
-              activeOpacity={0.85}
-            >
-              <MaterialCommunityIcons
-                name={isTracking ? "stop-circle" : "play-circle"}
-                size={36}
-                color="#fff"
-              />
-              <Text style={styles.trackBtnText}>
-                {isTracking ? "Stop Trip" : "Start Trip"}
-              </Text>
-            </TouchableOpacity>
-          </Animated.View>
+      {/* Central button */}
+      <View style={styles.btnArea}>
+        <Animated.View style={[styles.btnRing, isTracking && styles.btnRingActive, { transform: [{ scale: pulseAnim }] }]}>
+          <TouchableOpacity
+            style={[styles.btn, { backgroundColor: isTracking ? Colors.danger : Colors.primary }]}
+            onPress={handleToggle}
+            activeOpacity={0.85}
+          >
+            <MaterialCommunityIcons
+              name={isTracking ? "stop" : "play"}
+              size={34}
+              color={isTracking ? "#fff" : Colors.dark}
+            />
+            <Text style={[styles.btnLabel, { color: isTracking ? "#fff" : Colors.dark }]}>
+              {isTracking ? "Stop Trip" : "Start Trip"}
+            </Text>
+          </TouchableOpacity>
         </Animated.View>
-
-        <Text style={styles.trackHint}>
-          {isTracking
-            ? "Your location is being shared with college admin"
-            : "Tap to begin sharing your bus location"}
+        <Text style={styles.btnHint}>
+          {isTracking ? "Location is live — admin can see you" : "Tap to start sharing your bus location"}
         </Text>
       </View>
 
+      {/* Stat chips */}
+      <View style={styles.chips}>
+        <StatChip icon="shield-check-outline" label="Admin" value="Connected" />
+        <StatChip icon="signal-variant" label="Status" value={isTracking ? "Active" : "Idle"} highlight={isTracking} />
+        <StatChip icon="bus-clock" label="Route" value={user?.busNumber ?? "—"} />
+      </View>
+
       {isTracking && myLocation && Platform.OS !== "web" && (
-        <View style={styles.coordsCard}>
-          <Feather name="map-pin" size={14} color={Colors.primary} />
-          <Text style={styles.coordsText}>
+        <View style={styles.coordRow}>
+          <Feather name="map-pin" size={13} color={Colors.textSecondary} />
+          <Text style={styles.coordText}>
             {myLocation.coords.latitude.toFixed(5)}, {myLocation.coords.longitude.toFixed(5)}
           </Text>
-          <View style={styles.accuracyPill}>
-            <Text style={styles.accuracyText}>±{myLocation.coords.accuracy?.toFixed(0)}m</Text>
-          </View>
+          {myLocation.coords.accuracy != null && (
+            <View style={styles.accuracyTag}>
+              <Text style={styles.accuracyText}>±{myLocation.coords.accuracy.toFixed(0)}m</Text>
+            </View>
+          )}
         </View>
       )}
-
-      <View style={styles.infoRow}>
-        <InfoCard
-          icon="shield-check"
-          label="Admin View"
-          value="Enabled"
-          color={Colors.primary}
-        />
-        <InfoCard
-          icon="signal"
-          label="Status"
-          value={isTracking ? "Active" : "Idle"}
-          color={isTracking ? Colors.success : Colors.textSecondary}
-        />
-        <InfoCard
-          icon="bus-clock"
-          label="Route"
-          value={user?.busNumber ?? "—"}
-          color={Colors.busYellow}
-        />
-      </View>
     </View>
   );
 }
 
-function InfoCard({
-  icon,
-  label,
-  value,
-  color,
-}: {
-  icon: string;
-  label: string;
-  value: string;
-  color: string;
-}) {
+function StatChip({ icon, label, value, highlight }: { icon: string; label: string; value: string; highlight?: boolean }) {
   return (
-    <View style={styles.infoCard}>
-      <MaterialCommunityIcons name={icon as any} size={20} color={color} />
-      <Text style={styles.infoValue}>{value}</Text>
-      <Text style={styles.infoLabel}>{label}</Text>
+    <View style={[styles.chip, highlight && styles.chipHighlight]}>
+      <MaterialCommunityIcons name={icon as any} size={16} color={highlight ? Colors.busGreen : Colors.textSecondary} />
+      <Text style={styles.chipValue}>{value}</Text>
+      <Text style={styles.chipLabel}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    backgroundColor: Colors.surface,
-    borderRadius: 24,
-    padding: 20,
-    gap: 16,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 20,
-    elevation: 6,
-  },
-  statusBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  statusLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  statusDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  statusText: {
-    fontSize: 14,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.textPrimary,
-  },
-  busTag: {
-    fontSize: 12,
-    fontFamily: "Inter_700Bold",
-    color: Colors.primary,
-    backgroundColor: Colors.primary + "15",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    letterSpacing: 1,
-  },
-  mainArea: {
-    alignItems: "center",
-    gap: 12,
-  },
-  glowRing: {
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  btnWrap: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  trackBtn: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 4,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.4,
-    shadowRadius: 16,
-    elevation: 10,
-  },
-  trackBtnText: {
-    fontSize: 13,
-    fontFamily: "Inter_700Bold",
-    color: "#fff",
-    letterSpacing: 0.5,
-  },
-  trackHint: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    color: Colors.textSecondary,
-    textAlign: "center",
-  },
-  coordsCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: Colors.background,
-    borderRadius: 10,
-    padding: 10,
-  },
-  coordsText: {
-    fontSize: 12,
-    fontFamily: "Inter_500Medium",
-    color: Colors.textPrimary,
-    flex: 1,
-  },
-  accuracyPill: {
-    backgroundColor: Colors.primary + "20",
-    borderRadius: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  accuracyText: {
-    fontSize: 10,
-    fontFamily: "Inter_600SemiBold",
-    color: Colors.primary,
-  },
-  infoRow: {
-    flexDirection: "row",
-    gap: 10,
-  },
-  infoCard: {
-    flex: 1,
-    backgroundColor: Colors.background,
-    borderRadius: 14,
-    padding: 12,
-    alignItems: "center",
-    gap: 4,
-  },
-  infoValue: {
-    fontSize: 13,
-    fontFamily: "Inter_700Bold",
-    color: Colors.textPrimary,
-  },
-  infoLabel: {
-    fontSize: 10,
-    fontFamily: "Inter_400Regular",
-    color: Colors.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
+  statusRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 },
+  statusLeft: { flexDirection: "row", alignItems: "center", gap: 8 },
+  dot: { width: 9, height: 9, borderRadius: 4.5 },
+  statusText: { fontSize: 14, fontWeight: "600", color: Colors.dark },
+  busBadge: { backgroundColor: Colors.primaryLight, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5, borderWidth: 1, borderColor: Colors.primary },
+  busBadgeText: { fontSize: 12, fontWeight: "700", color: Colors.dark },
+  btnArea: { alignItems: "center", gap: 10, marginBottom: 16 },
+  btnRing: { width: 120, height: 120, borderRadius: 60, justifyContent: "center", alignItems: "center", borderWidth: 3, borderColor: Colors.border },
+  btnRingActive: { borderColor: Colors.danger + "50" },
+  btn: { width: 108, height: 108, borderRadius: 54, justifyContent: "center", alignItems: "center", gap: 4 },
+  btnLabel: { fontSize: 12, fontWeight: "700" },
+  btnHint: { fontSize: 12, color: Colors.textSecondary, textAlign: "center" },
+  chips: { flexDirection: "row", gap: 8, marginBottom: 10 },
+  chip: { flex: 1, backgroundColor: Colors.surfaceAlt, borderRadius: 12, padding: 10, alignItems: "center", gap: 3, borderWidth: 1, borderColor: Colors.border },
+  chipHighlight: { backgroundColor: "#E8F5E9", borderColor: Colors.busGreen + "50" },
+  chipValue: { fontSize: 12, fontWeight: "700", color: Colors.dark },
+  chipLabel: { fontSize: 9, color: Colors.textSecondary, textTransform: "uppercase", letterSpacing: 0.4 },
+  coordRow: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: Colors.surfaceAlt, borderRadius: 10, padding: 10 },
+  coordText: { fontSize: 11, color: Colors.dark, flex: 1 },
+  accuracyTag: { backgroundColor: Colors.primaryLight, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  accuracyText: { fontSize: 10, fontWeight: "600", color: Colors.primaryDark },
 });
